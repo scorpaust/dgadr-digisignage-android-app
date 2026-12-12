@@ -40,3 +40,7 @@ serviceAccountKey.json
 
 # PDFs
 .pdfs/
+
+# Expo prebuild (gerado por `npx expo run:android`; o projeto usa CNG/EAS)
+/android
+/ios

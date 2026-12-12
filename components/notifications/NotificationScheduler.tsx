@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { db } from "../../config";
 import { ref, onValue } from "firebase/database";
 import GreetingModal from "../ui/GreetingModal";
+import { useIdle } from "../../utils/idle";
 
 interface Employee {
   name: string;
@@ -17,6 +18,8 @@ const NotificationScheduler: React.FC = () => {
   const [isByeModalVisible, setIsByeModalVisible] = useState(false);
   const [welcomeMsg, setWelcomeMsg] = useState("");
   const [byeMsg, setByeMsg] = useState("");
+  // Nunca mostrar por cima do ecrã de espera: só depois de um toque o fechar.
+  const { isIdle } = useIdle();
 
   useEffect(() => {
     const employeesRef = ref(db, "/employees");
@@ -104,7 +107,7 @@ const NotificationScheduler: React.FC = () => {
 
   return (
     <>
-      {isWelcomeModalVisible && (
+      {isWelcomeModalVisible && !isIdle && (
         <GreetingModal
           title="Bem vindos à DGADR"
           message={welcomeMsg}
@@ -113,7 +116,7 @@ const NotificationScheduler: React.FC = () => {
           distribute={distribute}
         />
       )}
-      {isByeModalVisible && (
+      {isByeModalVisible && !isIdle && (
         <GreetingModal
           title="Despedida"
           message={byeMsg}

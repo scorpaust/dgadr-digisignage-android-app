@@ -10,6 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { ActivityCapture } from "../../utils/idle";
 import { Image } from "expo-image";
 
 const baseWindowWidth = Dimensions.get("window").width;
@@ -85,7 +86,7 @@ const NewsletterCoverModal: React.FC<Props> = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <ActivityCapture style={styles.backdrop}>
         <SafeAreaView style={styles.container}>
           <TouchableOpacity
             accessibilityRole="button"
@@ -125,7 +126,7 @@ const NewsletterCoverModal: React.FC<Props> = ({
             </View>
           </ScrollView>
         </SafeAreaView>
-      </View>
+      </ActivityCapture>
     </Modal>
   );
 };

@@ -8,6 +8,7 @@ import {
   Dimensions,
   ScrollView,
 } from "react-native";
+import { ActivityCapture } from "../../utils/idle";
 
 interface GreetingModalProps {
   modalVisible?: boolean;
@@ -46,7 +47,7 @@ const GreetingModal: React.FC<GreetingModalProps> = ({
         setModalVisible(!modalVisible);
       }}
     >
-      <View style={[styles.centeredView]}>
+      <ActivityCapture style={[styles.centeredView]}>
         <View style={styles.modalView}>
           <Text style={[styles.modalTitle, { fontSize: fontSize * 1.2 }]}>
             {title}
@@ -61,7 +62,7 @@ const GreetingModal: React.FC<GreetingModalProps> = ({
             <Text style={styles.textStyle}>Fechar</Text>
           </Pressable>
         </View>
-      </View>
+      </ActivityCapture>
     </Modal>
   );
 };

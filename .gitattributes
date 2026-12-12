@@ -7,6 +7,7 @@
 # Binary files
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
 *.gif binary
 *.zip binary
 assets filter=lfs diff=lfs merge=lfs -text

@@ -67,6 +67,18 @@ Conteúdos dinâmicos
 - utils/slots.ts agenda atualização apenas às 10h/13h em dias úteis e guarda o último slot no AsyncStorage.
 - NotificationScheduler lê /employees no Firebase e mostra modais de entrada/saída.
 
+Ecrã de espera (totem)
+----------------------
+- Ao abrir a app, e após 1 minuto sem interação, é mostrado um ecrã de espera com os vídeos de assets/wait_screen/videos/ a ecrã inteiro, em alternância e sem controlos. Um toque fecha-o e mostra o menu.
+- Quando volta por inatividade, a sessão é reposta: a navegação regressa ao menu e o estado dos ecrãs (por ex. conversas do chat) é limpo.
+- Configuração em config/waitScreen.ts:
+  - WAIT_SCREEN_PLAYLIST: vídeos e ordem de reprodução. Para trocar os vídeos, substituir os ficheiros (nomes sem espaços, formato vertical 1080x1920) e atualizar os require.
+  - IDLE_TIMEOUT_MS: tempo de inatividade (por omissão 60 000 ms).
+  - WAIT_SCREEN_MUTED: true = sem som (por omissão).
+- Implementação: components/wait-screen/WaitScreen.tsx (vídeos) e utils/idle.tsx (IdleProvider, useIdle, ActivityCapture).
+- Regra: qualquer Modal novo deve envolver o seu conteúdo em <ActivityCapture> (de utils/idle). Os toques dentro de um Modal não chegam à View raiz e, sem isso, não contam como atividade.
+- Usa o módulo nativo expo-navigation-bar (esconde a barra de navegação Android). Depois de alterar dependências nativas é preciso gerar um novo build (pnpm run build:apk / dev client); uma atualização só de JS não chega.
+
 Build & Deploy
 --------------
 - Android dev: pnpm run android

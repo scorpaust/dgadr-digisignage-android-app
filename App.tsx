@@ -26,7 +26,7 @@ import UsefulLinksScreen from "./screens/UsefulLinksScreen";
 import OrganogramScreen from "./screens/OrganogramScreen";
 import EventsScreen from "./screens/EventsScreen";
 import NotificationScheduler from "./components/notifications/NotificationScheduler";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import EventDetailModal from "./components/events/EventDetailModal";
 import { eventService } from "./utils/eventService";
 import { EventRecord } from "./types/event";
@@ -48,6 +48,8 @@ import { onValue, ref } from "firebase/database";
 import LibFeatScreen from "./screens/LibFeatScreen";
 import NewslettersScreen from "./screens/NewslettersScreen";
 import InformationRequestScreen from "./screens/InformationRequestScreen";
+import WaitScreen from "./components/wait-screen/WaitScreen";
+import { IdleProvider, useIdle } from "./utils/idle";
 
 type FirebaseHeadlineRecord = {
   title?: unknown;
@@ -446,8 +448,32 @@ function TabScreen() {
 }
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <IdleProvider>
+        <AppContent />
+      </IdleProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function AppContent() {
+  const { isIdle, sessionId, reportActivity } = useIdle();
   const [popupEvent, setPopupEvent] = useState<EventRecord | null>(null);
   const [popupImageUri, setPopupImageUri] = useState<string | undefined>();
+
+  // Ao voltar ao ecrã de espera por inatividade, o pop-up de arranque (se
+  // ainda estiver aberto) é fechado: só aparece uma vez por arranque.
+  useEffect(() => {
+    if (sessionId > 0) setPopupEvent(null);
+  }, [sessionId]);
+
+  // Qualquer toque/gesto na app conta como atividade; devolve `false` para
+  // não roubar o toque aos componentes.
+  const captureActivity = useCallback(() => {
+    reportActivity();
+    return false;
+  }, [reportActivity]);
 
   // dentro do teu App.tsx
   // ...
@@ -716,14 +742,21 @@ export default function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
+    <>
       <NotificationScheduler />
-      <View style={{ flex: 1 }}>
-        <NavigationContainer>
+      <View
+        style={{ flex: 1 }}
+        onStartShouldSetResponderCapture={captureActivity}
+        onMoveShouldSetResponderCapture={captureActivity}
+      >
+        {/* `key` muda a cada regresso ao ecrã de espera por inatividade:
+            remonta a navegação e limpa o estado do visitante anterior. */}
+        <NavigationContainer key={sessionId}>
           <TabScreen />
         </NavigationContainer>
 
-        {popupEvent ? (
+        {/* Só depois de um toque fechar o ecrã de espera (nunca por cima). */}
+        {popupEvent && !isIdle ? (
           <EventDetailModal
             visible
             event={popupEvent}
@@ -745,7 +778,10 @@ export default function App() {
           <NewsTicker headlines={tickerHeadlines} speedPxPerSec={20} />
         </View>
       </View>
-    </SafeAreaProvider>
+
+      {/* Ecrã de espera: último, para ficar por cima de tudo. */}
+      <WaitScreen />
+    </>
   );
 }
 

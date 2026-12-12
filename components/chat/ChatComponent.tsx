@@ -18,6 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { AIService } from "../../services/AIService";
 import { Message } from "../../types/chat";
 import VirtualKeyboard from "./VirtualKeyboard";
+import { useIdle } from "../../utils/idle";
 
 const windowWidth = Dimensions.get("window").width;
 const scaleFactor = windowWidth / 320;
@@ -38,6 +39,7 @@ const ChatComponent: React.FC<ChatComponentProps> = ({
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(false);
+  const { reportActivity } = useIdle();
   const flatListRef = useRef<FlatList>(null);
   const textInputRef = useRef<TextInput>(null);
 
@@ -195,6 +197,8 @@ const ChatComponent: React.FC<ChatComponentProps> = ({
             // Normaliza o texto para garantir compatibilidade com acentos portugueses
             const normalizedText = text.normalize("NFC");
             setInputText(normalizedText);
+            // O teclado do sistema não gera toques no RN: conta como atividade.
+            reportActivity();
           }}
           onFocus={() => setShowVirtualKeyboard(false)}
           placeholder="Digite a sua pergunta..."

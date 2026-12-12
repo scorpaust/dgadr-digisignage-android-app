@@ -9,6 +9,7 @@ import {
   ScrollView,
   Linking,
 } from "react-native";
+import { ActivityCapture } from "../../utils/idle";
 import { OrgModalData } from "../../types/org";
 
 interface OrgNodeModalProps {
@@ -78,7 +79,7 @@ const OrgNodeModal: React.FC<OrgNodeModalProps> = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.overlay}>
+      <ActivityCapture style={styles.overlay}>
         <View style={styles.modalContainer}>
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Header */}
@@ -168,7 +169,7 @@ const OrgNodeModal: React.FC<OrgNodeModalProps> = ({
             </View>
           </ScrollView>
         </View>
-      </View>
+      </ActivityCapture>
     </Modal>
   );
 };

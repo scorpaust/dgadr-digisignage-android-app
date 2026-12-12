@@ -10,6 +10,7 @@ import {
   Modal,
   Linking,
 } from "react-native";
+import { ActivityCapture } from "../utils/idle";
 import { Ionicons } from "@expo/vector-icons";
 import ChatComponent from "../components/chat/ChatComponent";
 import { ChatTab } from "../types/chat";
@@ -184,7 +185,7 @@ const InformationRequestScreen = () => {
         animationType="fade"
         onRequestClose={cancelCloseChat}
       >
-        <View style={styles.modalOverlay}>
+        <ActivityCapture style={styles.modalOverlay}>
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Fechar Chat</Text>
@@ -213,7 +214,7 @@ const InformationRequestScreen = () => {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </ActivityCapture>
       </Modal>
     </View>
   );

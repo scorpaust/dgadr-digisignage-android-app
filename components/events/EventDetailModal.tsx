@@ -10,6 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { ActivityCapture } from "../../utils/idle";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { EventRecord } from "../../types/event";
@@ -63,7 +64,7 @@ const EventDetailModal = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <ActivityCapture style={styles.backdrop}>
         <SafeAreaView style={styles.container}>
           <TouchableOpacity
             accessibilityRole="button"
@@ -154,7 +155,7 @@ const EventDetailModal = ({
             </View>
           </ScrollView>
         </SafeAreaView>
-      </View>
+      </ActivityCapture>
     </Modal>
   );
 };
