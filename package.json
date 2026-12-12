@@ -49,7 +49,7 @@
     "genkit": "^1.28.0",
     "long": "^5.3.2",
     "pdf-parse": "^2.4.5",
-    "protobufjs": "^8.0.0",
+    "protobufjs": "^8.4.1",
     "react": "18.2.0",
     "react-native": "0.72.10",
     "react-native-dotenv": "^3.4.11",
@@ -76,10 +76,34 @@
   "pnpm": {
     "overrides": {
       "long": "^5.3.2",
-      "websocket-driver": "^0.8.3"
+      "websocket-driver": "^0.8.3",
+      "cross-spawn@6": "^6.0.8",
+      "cross-spawn@7": "^7.1.1",
+      "protobufjs@7": "^7.6.1",
+      "proxy-addr": "^2.0.8",
+      "source-map-js": "^1.2.2",
+      "compression": "^1.8.2",
+      "brace-expansion@1": "^1.1.20",
+      "brace-expansion@2": "^2.1.6",
+      "node-forge": "^1.4.1",
+      "body-parser@1": "^1.20.9",
+      "body-parser@2": "^2.4.0",
+      "@fastify/busboy": "^3.2.2"
     }
   },
   "overrides": {
-    "websocket-driver": "^0.8.3"
+    "websocket-driver": "^0.8.3",
+    "cross-spawn@6": "^6.0.8",
+    "cross-spawn@7": "^7.1.1",
+    "protobufjs@7": "^7.6.1",
+    "proxy-addr": "^2.0.8",
+    "source-map-js": "^1.2.2",
+    "compression": "^1.8.2",
+    "brace-expansion@1": "^1.1.20",
+    "brace-expansion@2": "^2.1.6",
+    "node-forge": "^1.4.1",
+    "body-parser@1": "^1.20.9",
+    "body-parser@2": "^2.4.0",
+    "@fastify/busboy": "^3.2.2"
   }
 }
