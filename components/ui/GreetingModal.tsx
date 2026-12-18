@@ -15,7 +15,6 @@ interface GreetingModalProps {
   setModalVisible: (visible: boolean) => void;
   title: string;
   message: string;
-  distribute: boolean;
 }
 
 const windowWidth = Dimensions.get("window").width;
@@ -26,7 +25,6 @@ const GreetingModal: React.FC<GreetingModalProps> = ({
   setModalVisible,
   title,
   message,
-  distribute,
 }) => {
   const [fontSize, setFontSize] = useState(16 * scaleFactor);
 

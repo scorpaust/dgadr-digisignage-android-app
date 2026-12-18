@@ -69,13 +69,19 @@ Conteúdos dinâmicos
 
 Ecrã de espera (totem)
 ----------------------
-- Ao abrir a app, e após 1 minuto sem interação, é mostrado um ecrã de espera com os vídeos de assets/wait_screen/videos/ a ecrã inteiro, em alternância e sem controlos. Um toque fecha-o e mostra o menu.
+- Ao abrir a app, e após 1 minuto sem interação, mostra a ecrã inteiro e sem som os vídeos publicados no backoffice para o dia de hoje. Um toque fecha-o e mostra o menu. A app não traz vídeos incluídos.
 - Quando volta por inatividade, a sessão é reposta: a navegação regressa ao menu e o estado dos ecrãs (por ex. conversas do chat) é limpo.
-- Configuração em config/waitScreen.ts:
-  - WAIT_SCREEN_PLAYLIST: vídeos e ordem de reprodução. Para trocar os vídeos, substituir os ficheiros (nomes sem espaços, formato vertical 1080x1920) e atualizar os require.
-  - IDLE_TIMEOUT_MS: tempo de inatividade (por omissão 60 000 ms).
-  - WAIT_SCREEN_MUTED: true = sem som (por omissão).
-- Implementação: components/wait-screen/WaitScreen.tsx (vídeos) e utils/idle.tsx (IdleProvider, useIdle, ActivityCapture).
+- Origem: registos em /wait_screen (Realtime Database) e ficheiros no Firebase Storage, no caminho storagePath. A app só lê.
+- Passam os vídeos com active = true e startDate <= hoje <= endDate (dia em Lisboa, último dia incluído), por order, createdAt e id. Registos incompletos são ignorados.
+- As alterações no backoffice aplicam-se sem reiniciar, quando o vídeo em curso acaba. Se o vídeo em curso deixar de poder passar, é trocado de imediato.
+- Sem rede: os vídeos de hoje e dos próximos 7 dias ficam guardados no totem, tal como a última lista recebida. Um totem novo precisa de rede no primeiro arranque.
+- Mensagens de trabalhadores: nos dias com boas-vindas ou despedida (/employees), essas mensagens têm prioridade e o ecrã de espera não aparece. Volta sozinho no primeiro dia sem mensagens. O totem guarda só as mensagens dos 7 dias seguintes, para funcionar sem rede.
+- Sem vídeos para hoje, ou se todos falharem, aparece um ecrã neutro com o logótipo (assets/splash.png).
+- Formato dos vídeos: MP4 H.264, vertical 1080x1920, de preferência sem faixa de áudio.
+- Configuração em config/waitScreen.ts: IDLE_TIMEOUT_MS (inatividade, 60 000 ms) e WAIT_SCREEN_MUTED (true = sem som).
+- Implementação: utils/waitScreen/ (regras), services/WaitScreenService.ts (dados e ficheiros), services/GreetingsService.ts (mensagens de trabalhadores), components/wait-screen/ (reprodução) e utils/idle.tsx (inatividade).
+- Testes das regras: pnpm test:wait-screen.
+- Diagnóstico no equipamento: adb logcat -s ReactNativeJS, mensagens com [wait-screen].
 - Regra: qualquer Modal novo deve envolver o seu conteúdo em <ActivityCapture> (de utils/idle). Os toques dentro de um Modal não chegam à View raiz e, sem isso, não contam como atividade.
 - Usa o módulo nativo expo-navigation-bar (esconde a barra de navegação Android). Depois de alterar dependências nativas é preciso gerar um novo build (pnpm run build:apk / dev client); uma atualização só de JS não chega.
 

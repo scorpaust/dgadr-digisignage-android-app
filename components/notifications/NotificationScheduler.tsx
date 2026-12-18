@@ -1,128 +1,81 @@
-import React, { useState, useEffect } from "react";
-import { db } from "../../config";
-import { ref, onValue } from "firebase/database";
-import GreetingModal from "../ui/GreetingModal";
+import React, { useEffect, useRef, useState } from "react";
+import { useGreetings } from "../../services/GreetingsService";
 import { useIdle } from "../../utils/idle";
+import GreetingModal from "../ui/GreetingModal";
 
-interface Employee {
-  name: string;
-  startDate: string;
-  endDate?: string;
-  startYear?: number;
-  department?: string;
+/** Depois de fechada, uma mensagem volta a abrir ao fim deste tempo. */
+const REOPEN_DELAY_MS = 10_000;
+/** Com boas-vindas e despedida no mesmo dia, mostra uma de cada vez. */
+const ALTERNATE_INTERVAL_MS = 15_000;
+
+/** Visibilidade de uma mensagem, que reabre sozinha depois de fechada. */
+function useReopening(): [boolean, () => void] {
+  const [isOpen, setIsOpen] = useState(true);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
+  const close = () => {
+    setIsOpen(false);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setIsOpen(true), REOPEN_DELAY_MS);
+  };
+  return [isOpen, close];
 }
 
+/**
+ * Mensagens de boas-vindas e de despedida de trabalhadores. Nos dias em que as
+ * há, o ecrã de espera fica suspenso (ver `IdleProvider` em App.tsx).
+ */
 const NotificationScheduler: React.FC = () => {
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [isWelcomeModalVisible, setIsWelcomeModalVisible] = useState(false);
-  const [isByeModalVisible, setIsByeModalVisible] = useState(false);
-  const [welcomeMsg, setWelcomeMsg] = useState("");
-  const [byeMsg, setByeMsg] = useState("");
-  // Nunca mostrar por cima do ecrã de espera: só depois de um toque o fechar.
+  const { welcome, farewell } = useGreetings();
+  // Nunca por cima do ecrã de espera.
   const { isIdle } = useIdle();
+  const [isWelcomeOpen, closeWelcome] = useReopening();
+  const [isFarewellOpen, closeFarewell] = useReopening();
 
+  const canWelcome = welcome.length > 0 && isWelcomeOpen && !isIdle;
+  const canFarewell = farewell.length > 0 && isFarewellOpen && !isIdle;
+  const hasBoth = canWelcome && canFarewell;
+
+  // As duas caixas ficariam sobrepostas e só se veria uma o dia todo.
+  const [isWelcomeTurn, setIsWelcomeTurn] = useState(true);
   useEffect(() => {
-    const employeesRef = ref(db, "/employees");
-    onValue(employeesRef, (snapshot) => {
-      const rawData = snapshot.val();
-      const fetchedEmployees = rawData
-        ? Object.keys(rawData).map((key) => ({
-            ...rawData[key],
-            id: key,
-          }))
-        : [];
-      setEmployees(fetchedEmployees);
-    });
-  }, []);
-
-  useEffect(() => {
-    const currentDate = new Date();
-    const currentYear = currentDate.getFullYear();
-    const todayFormatted = formatDateToYYYYMMDD(currentDate);
-
-    let welcomeNames: string[] = [];
-    let leavingEmployees: string[] = [];
-
-    employees.forEach((employee) => {
-      if (isSameDay(employee.startDate, todayFormatted)) {
-        welcomeNames.push(`${employee.name}\n(${employee.department})`);
-      }
-      if (
-        employee.endDate &&
-        isSameDay(employee.endDate, todayFormatted) &&
-        employee.startYear &&
-        new Date(employee.endDate).getFullYear() === currentYear
-      ) {
-        leavingEmployees.push(`${employee.name}`);
-      }
-    });
-
-    if (welcomeNames.length > 0) {
-      setWelcomeMsg(
-        `A DGADR dá as boas vindas aos trabalhadores:\n\n\n${welcomeNames.join(
-          "\n\n"
-        )}`
-      );
-      setIsWelcomeModalVisible(true);
-    }
-
-    if (leavingEmployees.length > 0) {
-      setByeMsg(
-        `A Direção-Geral de Agricultura e Desenvolvimento Rural (DGADR) deseja os maiores sucessos e felicidade aos seguintes trabalhadores, agradecendo todo o empenho e contributo:\n\n${leavingEmployees.join(
-          "\n\n"
-        )}`
-      );
-      setIsByeModalVisible(true);
-    }
-  }, [employees]);
-
-  function formatDateToYYYYMMDD(date: Date) {
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
-    return `${year}-${month.toString().padStart(2, "0")}-${day
-      .toString()
-      .padStart(2, "0")}`;
-  }
-
-  function isSameDay(date1: string, date2: string) {
-    return date1 === date2;
-  }
-
-  const handleCloseWelcomeModal = () => {
-    setIsWelcomeModalVisible(false);
-    setTimeout(() => {
-      setIsWelcomeModalVisible(true);
-    }, 10000); // 10 seconds
-  };
-
-  const handleCloseByeModal = () => {
-    setIsByeModalVisible(false);
-    setTimeout(() => {
-      setIsByeModalVisible(true);
-    }, 10000); // 10 seconds
-  };
-
-  const distribute: boolean = isWelcomeModalVisible && isByeModalVisible;
+    if (!hasBoth) return;
+    const id = setInterval(
+      () => setIsWelcomeTurn((turn) => !turn),
+      ALTERNATE_INTERVAL_MS,
+    );
+    return () => clearInterval(id);
+  }, [hasBoth]);
+  const showWelcome = canWelcome && (!hasBoth || isWelcomeTurn);
+  const showFarewell = canFarewell && (!hasBoth || !isWelcomeTurn);
 
   return (
     <>
-      {isWelcomeModalVisible && !isIdle && (
+      {showWelcome && (
         <GreetingModal
           title="Bem vindos à DGADR"
-          message={welcomeMsg}
-          modalVisible={isWelcomeModalVisible}
-          setModalVisible={handleCloseWelcomeModal}
-          distribute={distribute}
+          message={`A DGADR dá as boas vindas aos trabalhadores:\n\n\n${welcome.join(
+            "\n\n",
+          )}`}
+          modalVisible
+          setModalVisible={closeWelcome}
         />
       )}
-      {isByeModalVisible && !isIdle && (
+      {showFarewell && (
         <GreetingModal
           title="Despedida"
-          message={byeMsg}
-          modalVisible={isByeModalVisible}
-          setModalVisible={handleCloseByeModal}
-          distribute={distribute}
+          message={`A Direção-Geral de Agricultura e Desenvolvimento Rural (DGADR) deseja os maiores sucessos e felicidade aos seguintes trabalhadores, agradecendo todo o empenho e contributo:\n\n${farewell.join(
+            "\n\n",
+          )}`}
+          modalVisible
+          setModalVisible={closeFarewell}
         />
       )}
     </>

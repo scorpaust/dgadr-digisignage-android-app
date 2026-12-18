@@ -28,12 +28,26 @@ type IdleContextValue = {
 
 const IdleContext = createContext<IdleContextValue | null>(null);
 
-export function IdleProvider({ children }: { children: React.ReactNode }) {
+type IdleProviderProps = {
+  children: React.ReactNode;
+  /**
+   * `true` = o ecrã de espera não aparece (dias com mensagens de
+   * trabalhadores). Ao fim do tempo de inatividade, a sessão é reposta na mesma.
+   */
+  suspended?: boolean;
+};
+
+export function IdleProvider({
+  children,
+  suspended = false,
+}: IdleProviderProps) {
   const [isIdle, setIsIdle] = useState(true);
   const [hasWokenOnce, setHasWokenOnce] = useState(false);
   const [sessionId, setSessionId] = useState(0);
 
   const isIdleRef = useRef(true);
+  const suspendedRef = useRef(suspended);
+  suspendedRef.current = suspended;
   const lastActivityRef = useRef(Date.now());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -73,10 +87,6 @@ export function IdleProvider({ children }: { children: React.ReactNode }) {
     [clearTimer, goIdle],
   );
 
-  const reportActivity = useCallback(() => {
-    lastActivityRef.current = Date.now();
-  }, []);
-
   const wake = useCallback(() => {
     if (!isIdleRef.current) return;
     isIdleRef.current = false;
@@ -85,6 +95,13 @@ export function IdleProvider({ children }: { children: React.ReactNode }) {
     setHasWokenOnce(true);
     checkIdle();
   }, [checkIdle]);
+
+  const reportActivity = useCallback(() => {
+    lastActivityRef.current = Date.now();
+    // Suspenso, não há ecrã de espera para tocar: qualquer toque recomeça a
+    // contagem.
+    if (suspendedRef.current) wake();
+  }, [wake]);
 
   // Timers JS podem ficar congelados em segundo plano: ao voltar ao primeiro
   // plano, recalcula com base na última atividade real.
@@ -99,8 +116,14 @@ export function IdleProvider({ children }: { children: React.ReactNode }) {
   }, [checkIdle, clearTimer]);
 
   const value = useMemo<IdleContextValue>(
-    () => ({ isIdle, hasWokenOnce, sessionId, wake, reportActivity }),
-    [isIdle, hasWokenOnce, sessionId, wake, reportActivity],
+    () => ({
+      isIdle: isIdle && !suspended,
+      hasWokenOnce,
+      sessionId,
+      wake,
+      reportActivity,
+    }),
+    [isIdle, suspended, hasWokenOnce, sessionId, wake, reportActivity],
   );
 
   return <IdleContext.Provider value={value}>{children}</IdleContext.Provider>;

@@ -1,11 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, StatusBar, StyleSheet } from "react-native";
-import { AVPlaybackStatus, ResizeMode, Video } from "expo-av";
+import React, { useEffect, useState } from "react";
 import {
-  WAIT_SCREEN_MUTED,
-  WAIT_SCREEN_PLAYLIST,
-} from "../../config/waitScreen";
+  Modal,
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+} from "react-native";
+import { useGreetings } from "../../services/GreetingsService";
 import { useIdle } from "../../utils/idle";
+import NeutralScreen from "./NeutralScreen";
+import WaitScreenPlayer from "./WaitScreenPlayer";
 
 // Import protegido: um build nativo antigo (sem o módulo) não deve crashar a
 // app só por causa de esconder a barra de navegação.
@@ -33,106 +37,39 @@ async function setSystemNavigationHidden(hidden: boolean) {
   }
 }
 
-/** Sem progresso durante este tempo (e sem erro reportado) = leitor preso. */
-const STALL_TIMEOUT_MS = 20_000;
-const STALL_CHECK_INTERVAL_MS = 5_000;
-
 /**
- * Reproduz a playlist em alternância e em loop. É montado de novo sempre que
- * o ecrã de espera abre, por isso recomeça sempre no primeiro vídeo.
- *
- * Nas trocas normais reutiliza a mesma vista nativa e só muda a fonte: remontar
- * o <Video> a cada vídeo (~110 vezes/hora) fazia crescer a memória partilhada
- * (Ashmem) num totem ligado 24/7. Depois de um erro ou de a reprodução ficar
- * presa, o leitor nativo pode não recuperar só com a troca de fonte, por isso
- * nesses casos (raros) é criado um leitor novo (`playerKey`).
- */
-function WaitScreenPlayer() {
-  const [index, setIndex] = useState(0);
-  const [playerKey, setPlayerKey] = useState(0);
-  const [stopped, setStopped] = useState(false);
-  const consecutiveFailuresRef = useRef(0);
-  const lastProgressRef = useRef(Date.now());
-
-  const next = useCallback(() => {
-    lastProgressRef.current = Date.now();
-    setIndex((i) => (i + 1) % WAIT_SCREEN_PLAYLIST.length);
-  }, []);
-
-  const recreatePlayerAndAdvance = useCallback(() => {
-    setPlayerKey((k) => k + 1);
-    next();
-  }, [next]);
-
-  const onPlaybackStatusUpdate = useCallback(
-    (status: AVPlaybackStatus) => {
-      if (!status.isLoaded) return;
-      if (status.isPlaying) lastProgressRef.current = Date.now();
-      if (status.didJustFinish) {
-        next();
-      }
-    },
-    [next],
-  );
-
-  const onLoad = useCallback(() => {
-    consecutiveFailuresRef.current = 0;
-  }, []);
-
-  const onError = useCallback(
-    () => {
-      consecutiveFailuresRef.current += 1;
-      // Se todos os vídeos falharam seguidos, para de tentar (fica o fundo
-      // preto até alguém tocar) em vez de entrar num ciclo de erros.
-      if (consecutiveFailuresRef.current >= WAIT_SCREEN_PLAYLIST.length) {
-        setStopped(true);
-        return;
-      }
-      recreatePlayerAndAdvance();
-    },
-    [recreatePlayerAndAdvance],
-  );
-
-  // Vigia: se a reprodução ficar presa sem reportar erro, avança com um
-  // leitor novo em vez de deixar o totem com a imagem congelada.
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (Date.now() - lastProgressRef.current > STALL_TIMEOUT_MS) {
-        recreatePlayerAndAdvance();
-      }
-    }, STALL_CHECK_INTERVAL_MS);
-    return () => clearInterval(id);
-  }, [recreatePlayerAndAdvance]);
-
-  if (stopped || WAIT_SCREEN_PLAYLIST.length === 0) return null;
-
-  return (
-    <Video
-      key={playerKey}
-      source={WAIT_SCREEN_PLAYLIST[index]}
-      style={StyleSheet.absoluteFill}
-      resizeMode={ResizeMode.COVER}
-      shouldPlay
-      isLooping={false}
-      isMuted={WAIT_SCREEN_MUTED}
-      useNativeControls={false}
-      onLoad={onLoad}
-      onError={onError}
-      onPlaybackStatusUpdate={onPlaybackStatusUpdate}
-    />
-  );
-}
-
-/**
- * Ecrã de espera: vídeos a ecrã inteiro, por cima de tudo (incluindo outros
- * modais e as barras de sistema). Um toque fecha-o.
+ * Ecrã de espera: vídeos do backoffice a ecrã inteiro (ou o ecrã neutro), por
+ * cima de tudo, incluindo outros modais e as barras de sistema. Um toque
+ * fecha-o.
  */
 export default function WaitScreen() {
   const { isIdle, wake } = useIdle();
+  const { isReady } = useGreetings();
+
+  // O Modal copia o estado das barras de sistema no momento em que abre, por
+  // isso só abre depois de a barra de navegação estar escondida.
+  const [barsHidden, setBarsHidden] = useState(false);
 
   useEffect(() => {
-    setSystemNavigationHidden(isIdle);
+    let cancelled = false;
+    if (!isIdle) setBarsHidden(false);
+    setSystemNavigationHidden(isIdle).then(() => {
+      if (isIdle && !cancelled) setBarsHidden(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isIdle]);
+
+  if (isIdle && (!barsHidden || !isReady)) {
+    // Tapa o menu nesse instante e, no arranque, até se saber se há mensagens
+    // de trabalhadores, para os vídeos não aparecerem antes delas.
+    return (
+      <Pressable style={styles.cover} onPress={wake}>
+        <NeutralScreen />
+      </Pressable>
+    );
+  }
 
   return (
     <Modal
@@ -160,6 +97,11 @@ export default function WaitScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: "#fff",
+  },
+  cover: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 100,
+    elevation: 100,
   },
 });

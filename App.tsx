@@ -50,6 +50,8 @@ import NewslettersScreen from "./screens/NewslettersScreen";
 import InformationRequestScreen from "./screens/InformationRequestScreen";
 import WaitScreen from "./components/wait-screen/WaitScreen";
 import { IdleProvider, useIdle } from "./utils/idle";
+import { greetingsService, useGreetings } from "./services/GreetingsService";
+import { waitScreenService } from "./services/WaitScreenService";
 
 type FirebaseHeadlineRecord = {
   title?: unknown;
@@ -448,9 +450,18 @@ function TabScreen() {
 }
 
 export default function App() {
+  // Fora do ecrã de espera, para receber alterações e descarregar vídeos
+  // também enquanto alguém usa o menu.
+  useEffect(() => {
+    greetingsService.start();
+    waitScreenService.start();
+  }, []);
+  // As mensagens de trabalhadores têm prioridade sobre o ecrã de espera.
+  const { hasGreetings } = useGreetings();
+
   return (
     <SafeAreaProvider>
-      <IdleProvider>
+      <IdleProvider suspended={hasGreetings}>
         <AppContent />
       </IdleProvider>
     </SafeAreaProvider>
@@ -459,6 +470,7 @@ export default function App() {
 
 function AppContent() {
   const { isIdle, sessionId, reportActivity } = useIdle();
+  const { hasGreetings } = useGreetings();
   const [popupEvent, setPopupEvent] = useState<EventRecord | null>(null);
   const [popupImageUri, setPopupImageUri] = useState<string | undefined>();
 
@@ -755,8 +767,9 @@ function AppContent() {
           <TabScreen />
         </NavigationContainer>
 
-        {/* Só depois de um toque fechar o ecrã de espera (nunca por cima). */}
-        {popupEvent && !isIdle ? (
+        {/* Só depois de um toque fechar o ecrã de espera (nunca por cima), e
+            nunca a tapar uma mensagem de trabalhadores. */}
+        {popupEvent && !isIdle && !hasGreetings ? (
           <EventDetailModal
             visible
             event={popupEvent}

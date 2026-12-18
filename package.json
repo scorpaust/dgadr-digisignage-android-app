@@ -8,6 +8,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build:apk": "eas build -p android --profile preview",
+    "test:wait-screen": "node --test utils/waitScreen/__tests__/run.js",
     "genkit:dev": "genkit start -- tsx --watch genkit/index.ts",
     "genkit:ingest": "ts-node --transpile-only genkit/scripts/ingest.ts",
     "deploy": "firebase deploy --only functions"
